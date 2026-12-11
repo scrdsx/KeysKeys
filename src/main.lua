@@ -1,0 +1,91 @@
+local Config = import("config")
+local Env = import("core/env")
+local Util = import("core/util")
+local Runner = import("core/runner")
+local Report = import("core/report")
+local Output = import("core/output")
+local Info = import("core/info")
+local UI = import("core/ui")
+
+local CATEGORY_MODULES = {
+	"tests/environment",
+	"tests/closures",
+	"tests/metatable",
+	"tests/debug",
+	"tests/scripts",
+	"tests/cache",
+	"tests/instances",
+	"tests/signals",
+	"tests/crypt",
+	"tests/filesystem",
+	"tests/drawing",
+	"tests/network",
+	"tests/input",
+	"tests/misc",
+}
+
+local genv = Env.genv()
+if genv.__KeysKeysRunning then
+	warn("[KeysKeys] already running, wait for it to finish")
+	return nil
+end
+genv.__KeysKeysRunning = true
+
+local cfg = Config.load()
+
+local plan = {}
+for _, modName in ipairs(CATEGORY_MODULES) do
+	local cat = import(modName)
+	if not cfg.categorySet or cfg.categorySet[string.lower(cat.name)] then
+		for _, test in ipairs(cat.tests) do
+			local skipNet = test.network and not cfg.Network
+			if (not cfg.onlySet or cfg.onlySet[string.lower(test.name)]) then
+				table.insert(plan, { cat = cat, test = test, skipNet = skipNet })
+			end
+		end
+	end
+end
+
+print(string.format("[KeysKeys] v%s running %d tests", Config.VERSION, #plan))
+local ui = cfg.Gui and UI.new(#plan) or nil
+
+local results, bugs = {}, 0
+local started = Util.now()
+local ok, err = pcall(function()
+	for i, item in ipairs(plan) do
+		if ui then ui:update(i - 1, item.cat.name .. "/" .. item.test.name, bugs) end
+		local r
+		if item.skipNet then
+			r = { category = item.cat.name, name = item.test.name, status = "SKIP", skipReason = "Network = false",
+				issues = {}, notes = {}, aliasesFound = {}, time = 0 }
+		else
+			r = Runner.runTest(item.cat, item.test, cfg)
+		end
+		table.insert(results, r)
+		if r.status == "BUG" or r.status == "TIMEOUT" then
+			bugs += 1
+			print(string.format("[KeysKeys] %s %s/%s: %s", r.status, r.category, r.name,
+				r.issues[1] and r.issues[1].msg or "?"))
+		end
+	end
+end)
+if not ok then
+	warn("[KeysKeys] harness error (report is partial): " .. tostring(err))
+end
+local elapsed = Util.now() - started
+
+local info = Info.collect(Config.VERSION)
+if not ok then table.insert(info.extra, "harness error, report is partial: " .. Util.errstr(err)) end
+for _, r in ipairs(results) do
+	if r.extraInfo then
+		for _, line in ipairs(r.extraInfo) do table.insert(info.extra, line) end
+	end
+end
+
+local text, summary = Report.build(results, info, elapsed, cfg)
+local dest, headline = Output.deliver(text, summary, cfg)
+if ui then ui:finish(headline, dest) end
+
+genv.__KeysKeysRunning = nil
+genv.KeysKeysLast = { results = results, report = text, summary = summary }
+return text
