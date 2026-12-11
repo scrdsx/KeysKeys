@@ -4,7 +4,7 @@ local Env = import("core/env")
 
 local Config = {}
 
-Config.VERSION = "0.1.2"
+Config.VERSION = "0.1.3"
 
 Config.DEFAULTS = {
 	Network = true,        -- request / WebSocket tests (httpbin.org, postman/websocket.org echo)

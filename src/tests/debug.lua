@@ -14,8 +14,9 @@ end
 
 -- A local that is never reassigned is a compile-time constant in Luau and is NOT captured as an upvalue,
 -- so every upvalue in these tests is assigned after it is declared.
+-- type(), not typeof(): executors give proto userdata their own typeof name (Madium: "ProtoProxy").
 local function isProto(v)
-	local ty = typeof(v)
+	local ty = type(v)
 	return ty == "function" or ty == "userdata"
 end
 
