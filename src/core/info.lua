@@ -21,10 +21,13 @@ function Info.collect(version)
 	info.identity = type(getId) == "function" and tostring(try(getId) or "?") or "?"
 
 	info.placeId = tostring(try(function() return game.PlaceId end) or "?")
-	info.gameName = tostring(try(function()
-		return game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId).Name
-	end) or try(function() return game.Name end) or "?")
-	info.robloxVersion = tostring(try(function() return version() end) or "?")
+	local product = try(function()
+		return game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId)
+	end)
+	info.gameName = type(product) == "table" and type(product.Name) == "string" and product.Name
+		or ("? (GetProductInfo returned " .. typeof(product) .. ")")
+	info.robloxVersion = tostring(try(function() return version() end)
+		or try(function() return getrenv().version() end) or "?")
 	info.date = os.date("%Y-%m-%d %H:%M:%S")
 	return info
 end

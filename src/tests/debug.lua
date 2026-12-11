@@ -12,6 +12,13 @@ local function listValues(tbl)
 	return "{" .. table.concat(parts, ", ") .. (#tbl > 12 and ", ..." or "") .. "}"
 end
 
+-- A local that is never reassigned is a compile-time constant in Luau and is NOT captured as an upvalue,
+-- so every upvalue in these tests is assigned after it is declared.
+local function isProto(v)
+	local ty = typeof(v)
+	return ty == "function" or ty == "userdata"
+end
+
 local function indexOf(tbl, value)
 	if type(tbl) ~= "table" then return nil end
 	for i, v in pairs(tbl) do
@@ -51,7 +58,8 @@ return def.category("Debug", function(test)
 	end)
 
 	test("debug.getupvalues", { "getupvalues" }, function(t, getupvalues)
-		local up1, up2 = "KK_UP", 77
+		local up1, up2
+		up1, up2 = "KK_UP", 77
 		local fns = {}
 		fns.f = function() return up1, up2 end
 		local ups = getupvalues(fns.f)
@@ -62,7 +70,8 @@ return def.category("Debug", function(test)
 	end)
 
 	test("debug.getupvalue", { "getupvalue" }, function(t, getupvalue)
-		local up = "KK_UP1"
+		local up
+		up = "KK_UP1"
 		local fns = {}
 		fns.f = function() return up end
 		t:eq(getupvalue(fns.f, 1), "KK_UP1", "getupvalue(f, 1)")
@@ -70,7 +79,8 @@ return def.category("Debug", function(test)
 	end)
 
 	test("debug.setupvalue", { "setupvalue" }, function(t, setupvalue)
-		local up = "KK_OLD"
+		local up
+		up = "KK_OLD"
 		local fns = {}
 		fns.f = function() return up end
 		setupvalue(fns.f, 1, "KK_NEW")
@@ -107,7 +117,10 @@ return def.category("Debug", function(test)
 		t:must(type(protos) == "table", "returned " .. Util.fmt(protos))
 		t:eq(#protos, 2, "proto count")
 		for i, p in ipairs(protos) do
-			t:type(p, "function", "proto " .. i)
+			t:ok(isProto(p), "proto " .. i .. " is " .. Util.fmt(p))
+		end
+		if protos[1] ~= nil and typeof(protos[1]) ~= "function" then
+			t:soft(false, "returns " .. typeof(protos[1]) .. " (" .. tostring(protos[1]) .. ") instead of functions for inactive protos")
 		end
 	end)
 
@@ -118,7 +131,10 @@ return def.category("Debug", function(test)
 			return inner
 		end
 		local p = getproto(fns.f, 1)
-		t:type(p, "function", "getproto(f, 1)")
+		t:ok(isProto(p), "getproto(f, 1) is " .. Util.fmt(p))
+		if p ~= nil and typeof(p) ~= "function" then
+			t:soft(false, "getproto(f, 1) returns " .. typeof(p) .. " (" .. tostring(p) .. ") instead of a function")
+		end
 		local active = getproto(fns.f, 1, true)
 		t:type(active, "table", "getproto(f, 1, true) list of active closures")
 		local live = fns.f()

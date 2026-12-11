@@ -30,10 +30,11 @@ return def.category("Cache", function(test)
 		local folder = Instance.new("Folder")
 		local part = Instance.new("Part")
 		part.Parent = folder
-		invalidate(folder:FindFirstChild("Part"))
-		t:ok(not rawequal(part, folder:FindFirstChild("Part")), "lookup after invalidate returns the old reference")
 		local iscached = t:optional("cache.iscached")
-		if iscached then t:eq(iscached(part), false, "iscached after invalidate") end
+		invalidate(folder:FindFirstChild("Part"))
+		-- check before any lookup: FindFirstChild below puts the instance back in the cache
+		if iscached then t:eq(iscached(part), false, "iscached right after invalidate") end
+		t:ok(not rawequal(part, folder:FindFirstChild("Part")), "lookup after invalidate returns the old reference")
 	end)
 
 	test("cache.replace", {}, function(t, replace)

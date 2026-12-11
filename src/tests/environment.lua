@@ -28,6 +28,12 @@ return def.category("Environment", function(test)
 		if ok then t:ok(rawequal(ws, workspace), "workspace global is the Workspace service") end
 	end, { builtin = true })
 
+	test("yielding namecall", nil, function(t)
+		local probe = import("core/probe")
+		local ok, why = probe.yieldingNamecall()
+		t:ok(ok, "a yielding method call returns the wrong value before any test ran: " .. tostring(why))
+	end, { builtin = true })
+
 	test("getgenv isolation", nil, function(t)
 		local getgenv = t:need("getgenv")
 		local g = getgenv()

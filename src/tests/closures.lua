@@ -108,12 +108,14 @@ return def.category("Closures", function(test)
 			t:eq(old(2), "orig2", "calling the returned original")
 		end
 
-		local u1, u2, u3 = 1, 2, 3
+		local u1, u2, u3
+		u1, u2, u3 = 1, 2, 3 -- assigned after declaring so they are real upvalues, not folded constants
 		fns.manyUps = function() return u1 + u2 + u3 end
 		hookfunction(fns.manyUps, function() return 0 end)
 		t:eq(fns.manyUps(), 0, "target with 3 upvalues, hook with 0")
 
-		local x = 10
+		local x
+		x = 10
 		fns.noUps = function() return 1 end
 		hookfunction(fns.noUps, function() return x end)
 		t:eq(fns.noUps(), 10, "target with 0 upvalues, hook with 1")

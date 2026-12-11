@@ -4,10 +4,10 @@ local Env = import("core/env")
 
 local Config = {}
 
-Config.VERSION = "0.1.0"
+Config.VERSION = "0.1.1"
 
 Config.DEFAULTS = {
-	Network = true,        -- request / WebSocket tests (httpbin.org, echo.websocket.events)
+	Network = true,        -- request / WebSocket tests (httpbin.org, postman/websocket.org echo)
 	Timeout = 5,           -- seconds per test
 	NetworkTimeout = 15,   -- seconds per network test
 	Categories = nil,      -- e.g. { "Closures", "Crypt" } to run only those

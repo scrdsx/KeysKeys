@@ -40,7 +40,7 @@ It is saved to `workspace/KeysKeys/report_<time>.txt` too, and the last run is i
 
 ```lua
 getgenv().KeysKeys = {
-	Network = true,       -- request / game:HttpGet / WebSocket tests (httpbin.org, echo.websocket.events)
+	Network = true,       -- request / game:HttpGet / WebSocket tests (httpbin.org, ws.postman-echo.com, echo.websocket.org)
 	Timeout = 5,          -- seconds per test
 	NetworkTimeout = 15,
 	Categories = nil,     -- { "Closures", "Debug" } runs only those

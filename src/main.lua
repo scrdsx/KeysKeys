@@ -46,6 +46,9 @@ for _, modName in ipairs(CATEGORY_MODULES) do
 	end
 end
 
+-- Header first: a test that breaks __namecall must not garble the executor/game lines.
+local info = Info.collect(Config.VERSION)
+
 print(string.format("[KeysKeys] v%s running %d tests", Config.VERSION, #plan))
 local ui = cfg.Gui and UI.new(#plan) or nil
 
@@ -74,7 +77,6 @@ if not ok then
 end
 local elapsed = Util.now() - started
 
-local info = Info.collect(Config.VERSION)
 if not ok then table.insert(info.extra, "harness error, report is partial: " .. Util.errstr(err)) end
 for _, r in ipairs(results) do
 	if r.extraInfo then
