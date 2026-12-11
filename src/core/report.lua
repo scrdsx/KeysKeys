@@ -72,6 +72,8 @@ function Report.build(results, info, elapsed, cfg, diags, shimText)
 	add(string.format("Game     : %s (PlaceId %s)", info.gameName, info.placeId))
 	add(string.format("Roblox   : %s", info.robloxVersion))
 	add(string.format("Date     : %s   took %.2fs", info.date, elapsed))
+	add(string.format("Options  : Network %s, Hazards %s, RiskyHooks %s, Diagnose %s",
+		cfg.Network and "on" or "off", cfg.Hazards and "on" or "off", cfg.RiskyHooks and "on" or "off", cfg.Diagnose and "on" or "off"))
 	add()
 	add(string.format("SCORE %d/%d (%.1f%%)", s.passed, s.scored, s.percent))
 	add(string.format("pass %d | quirk %d | bug %d | timeout %d | missing %d | skipped %d",
@@ -160,6 +162,22 @@ function Report.build(results, info, elapsed, cfg, diags, shimText)
 		for i = 1, math.min(5, #slow) do
 			add(string.format("%6.2fs  [%s] %s", slow[i].time, slow[i].category, slow[i].name))
 		end
+	end
+
+	local passNotes = {}
+	for _, r in ipairs(results) do
+		if (r.status == "PASS") and r.notes then
+			for _, n in ipairs(r.notes) do
+				if not string.find(n, "^exists; not called") and not string.find(n, "^only found under the alias") then
+					table.insert(passNotes, string.format("[%s] %s: %s", r.category, r.name, n))
+				end
+			end
+		end
+	end
+	if #passNotes > 0 then
+		add()
+		add("== NOTES FROM PASSING TESTS " .. string.rep("=", 32))
+		for _, l in ipairs(passNotes) do add(l) end
 	end
 
 	if info.extra and #info.extra > 0 then

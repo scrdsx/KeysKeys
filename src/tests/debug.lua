@@ -195,8 +195,8 @@ return def.category("Debug", function(test)
 		if l then t:type(l.currentline, "number", "getinfo(f, \"l\").currentline") end
 		local u = get("u")
 		if u then
+			-- Lua 5.1 "u" only fills nups (numparams came in 5.2), so only nups is required
 			t:type(u.nups, "number", "getinfo(f, \"u\").nups")
-			t:eq(u.numparams, 2, "getinfo(f, \"u\").numparams", true)
 		end
 		local f = get("f")
 		if f then t:ok(rawequal(f.func, fns.f), "getinfo(f, \"f\").func is not the function") end
