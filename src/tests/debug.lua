@@ -175,6 +175,38 @@ return def.category("Debug", function(test)
 		t:eq((fns.f()), "KK_SET", "setstack(1, 1, value) on the return register (sUNC layout)", true)
 	end)
 
+	-- Lua 5.1 style option strings: some executors return the option letter instead of a table.
+	test("debug.getinfo options", { "getinfo" }, function(t, getinfo)
+		local fns = {}
+		fns.f = function(a, b) return a, b end
+		local function get(opt)
+			local ok, info = pcall(getinfo, fns.f, opt)
+			if not ok then t:ok(false, string.format("getinfo(f, %q) threw: %s", opt, Util.errstr(info))) return nil end
+			if type(info) ~= "table" then t:ok(false, string.format("getinfo(f, %q) returned %s", opt, Util.fmt(info))) return nil end
+			return info
+		end
+		local s = get("S")
+		if s then
+			t:type(s.source, "string", "getinfo(f, \"S\").source")
+			t:type(s.short_src, "string", "getinfo(f, \"S\").short_src")
+			t:eq(s.what, "Lua", "getinfo(f, \"S\").what")
+		end
+		local l = get("l")
+		if l then t:type(l.currentline, "number", "getinfo(f, \"l\").currentline") end
+		local u = get("u")
+		if u then
+			t:type(u.nups, "number", "getinfo(f, \"u\").nups")
+			t:eq(u.numparams, 2, "getinfo(f, \"u\").numparams", true)
+		end
+		local f = get("f")
+		if f then t:ok(rawequal(f.func, fns.f), "getinfo(f, \"f\").func is not the function") end
+		get("n")
+		local all = get("slnuf")
+		if all then t:ok(all.source ~= nil and rawequal(all.func, fns.f), "getinfo(f, \"slnuf\") missing source/func") end
+		local lvl = select(2, pcall(getinfo, 1, "S"))
+		t:ok(type(lvl) == "table", "getinfo(1, \"S\") (stack level) returned " .. Util.fmt(lvl))
+	end, { lookup = "debug.getinfo" })
+
 	test("debug.getregistry", { "getreg" }, function(t, getregistry)
 		local reg = getregistry()
 		t:type(reg, "table", "getregistry()")

@@ -4,7 +4,7 @@ local Env = import("core/env")
 
 local Config = {}
 
-Config.VERSION = "0.2.1"
+Config.VERSION = "0.3.0"
 
 Config.DEFAULTS = {
 	Network = true,        -- request / WebSocket tests (httpbin.org, postman/websocket.org echo)
@@ -20,6 +20,7 @@ Config.DEFAULTS = {
 	Diagnose = true,       -- second pass: deeper probes on everything broken/missing + compat shim
 	DiagnoseReruns = 2,    -- re-run each broken test this many times to spot flaky failures
 	DiagnoseTimeout = 10,  -- seconds per doctor
+	Hazards = false,       -- tests that can freeze/crash the game on a buggy executor (unknown getfflag, trampoline stress)
 	RiskyHooks = false,    -- also hook game.__namecall/__index. On Madium 4.0 this broke game:HttpGet until rejoin
 }
 

@@ -34,7 +34,12 @@ function Runner.runTest(cat, test, cfg)
 		r.foundAs = foundAs
 		r.aliasesFound = aliases
 		if fn == nil then
-			r.status = "MISSING"
+			if test.optional then
+				r.status = "SKIP"
+				r.skipReason = "not available (optional, not part of UNC)"
+			else
+				r.status = "MISSING"
+			end
 			return r
 		end
 		local want = test.kind or "function"

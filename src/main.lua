@@ -24,6 +24,7 @@ local CATEGORY_MODULES = {
 	"tests/network",
 	"tests/input",
 	"tests/misc",
+	"tests/extended",
 }
 
 local genv = Env.genv()
@@ -42,6 +43,7 @@ for _, modName in ipairs(CATEGORY_MODULES) do
 		for _, test in ipairs(cat.tests) do
 			local skipReason = (test.network and not cfg.Network and "Network = false")
 				or (test.risky and not cfg.RiskyHooks and "RiskyHooks = false (hooks game itself)")
+				or (test.hazard and not cfg.Hazards and ("Hazards = false (" .. test.hazard .. ")"))
 			if (not cfg.onlySet or cfg.onlySet[string.lower(test.name)]) then
 				table.insert(plan, { cat = cat, test = test, skipReason = skipReason })
 			end

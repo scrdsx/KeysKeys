@@ -36,6 +36,15 @@ The report also lists functions that only exist under an alias (`hookfunction ->
 slowest tests, and an INFO block (crypt algorithms/modes that work, headers your executor's `request` sends).
 It is saved to `workspace/KeysKeys/report_<time>.txt` too, and the last run is in `getgenv().KeysKeysLast`.
 
+## Extended tests
+
+Things executor bug trackers get reports about that UNC tests never touch:
+`capabilities` (CoreGui/CorePackages/Stats/VirtualInputManager access and thread identity in task.spawn, task.defer,
+coroutine.wrap and a RunService callback; failures tagged `[lacking capability]`), `debug.getinfo options`
+(`"S"`, `"l"`, `"u"`, `"f"`, `"n"` must return tables), `getprocessid`. Opt-in with `Hazards = true`, because they can
+freeze or crash the game on a broken executor: `getfflag` on an unknown flag, `hookfunction trampoline` stress
+(10k calls, other threads, deep recursion, after restorefunction). Non-UNC tests that are missing show as N/A, not MISSING.
+
 ## Diagnose pass (for script makers)
 
 After the tests, every BUG / QUIRK / MISSING / alias-only result gets a second, deeper look:
@@ -63,6 +72,7 @@ getgenv().KeysKeys = {
 	Only = nil,           -- { "hookfunction", "newcclosure" } runs only those tests
 	Copy = true, SaveFile = true, PrintReport = false, FullList = false, Gui = true,
 	Diagnose = true, DiagnoseReruns = 2, DiagnoseTimeout = 10,
+	Hazards = false,      -- tests that can freeze/crash on a buggy executor (unknown getfflag, trampoline stress)
 	RiskyHooks = false,   -- also hook game.__namecall/__index (broke game:HttpGet on Madium until rejoin)
 }
 ```
