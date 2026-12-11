@@ -118,7 +118,7 @@ function Report.build(results, info, elapsed, cfg)
 
 	local aliasLines = {}
 	for _, r in ipairs(results) do
-		if r.foundAs and r.foundAs ~= r.name then
+		if r.aliasOnly then
 			table.insert(aliasLines, string.format("%s -> only as %s", r.name, r.foundAs))
 		end
 	end

@@ -38,9 +38,10 @@ for _, modName in ipairs(CATEGORY_MODULES) do
 	local cat = import(modName)
 	if not cfg.categorySet or cfg.categorySet[string.lower(cat.name)] then
 		for _, test in ipairs(cat.tests) do
-			local skipNet = test.network and not cfg.Network
+			local skipReason = (test.network and not cfg.Network and "Network = false")
+				or (test.risky and not cfg.RiskyHooks and "RiskyHooks = false (hooks game itself)")
 			if (not cfg.onlySet or cfg.onlySet[string.lower(test.name)]) then
-				table.insert(plan, { cat = cat, test = test, skipNet = skipNet })
+				table.insert(plan, { cat = cat, test = test, skipReason = skipReason })
 			end
 		end
 	end
@@ -58,8 +59,8 @@ local ok, err = pcall(function()
 	for i, item in ipairs(plan) do
 		if ui then ui:update(i - 1, item.cat.name .. "/" .. item.test.name, bugs) end
 		local r
-		if item.skipNet then
-			r = { category = item.cat.name, name = item.test.name, status = "SKIP", skipReason = "Network = false",
+		if item.skipReason then
+			r = { category = item.cat.name, name = item.test.name, status = "SKIP", skipReason = item.skipReason,
 				issues = {}, notes = {}, aliasesFound = {}, time = 0 }
 		else
 			r = Runner.runTest(item.cat, item.test, cfg)

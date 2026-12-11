@@ -4,7 +4,7 @@ local Env = import("core/env")
 
 local Config = {}
 
-Config.VERSION = "0.1.1"
+Config.VERSION = "0.1.2"
 
 Config.DEFAULTS = {
 	Network = true,        -- request / WebSocket tests (httpbin.org, postman/websocket.org echo)
@@ -17,6 +17,7 @@ Config.DEFAULTS = {
 	PrintReport = false,   -- also print the whole report to the console
 	FullList = false,      -- add every test with its status to the end of the report
 	Gui = true,            -- progress bar while running
+	RiskyHooks = false,    -- also hook game.__namecall/__index. On Madium 4.0 this broke game:HttpGet until rejoin
 }
 
 local function asSet(list)

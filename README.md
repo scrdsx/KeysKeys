@@ -46,12 +46,15 @@ getgenv().KeysKeys = {
 	Categories = nil,     -- { "Closures", "Debug" } runs only those
 	Only = nil,           -- { "hookfunction", "newcclosure" } runs only those tests
 	Copy = true, SaveFile = true, PrintReport = false, FullList = false, Gui = true,
+	RiskyHooks = false,   -- also hook game.__namecall/__index (broke game:HttpGet on Madium until rejoin)
 }
 ```
 
 ## Safe by design
 
-- Hooks (`hookmetamethod`, `hookfunction`) only touch objects/functions the test made, and are undone afterwards.
+- Hooks (`hookmetamethod`, `hookfunction`) only touch objects/functions the test made (a `newproxy`, not `game`).
+  The `game` hook test is opt-in (`RiskyHooks = true`): hooking and restoring `game.__namecall` left
+  `game:HttpGet` returning the DataModel on Madium 4.0 until a rejoin.
 - Files only go in `workspace/KeysKeys_tmp` (deleted after) and `workspace/KeysKeys`.
 - Anything that would send input, fire to the server, block, or clear other scripts' state is presence-checked
   only (mouse/key input, fireclickdetector, firetouchinterest, fireproximityprompt, replicatesignal,

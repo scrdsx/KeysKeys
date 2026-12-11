@@ -29,7 +29,8 @@ function Runner.runTest(cat, test, cfg)
 	local fn
 	if not test.builtin then
 		local foundAs, aliases
-		fn, foundAs, aliases = Env.resolve(test.name, test.aliases)
+		local lookup = test.lookup or test.name
+		fn, foundAs, aliases = Env.resolve(lookup, test.aliases)
 		r.foundAs = foundAs
 		r.aliasesFound = aliases
 		if fn == nil then
@@ -42,7 +43,8 @@ function Runner.runTest(cat, test, cfg)
 			r.status = "BUG"
 			return r
 		end
-		if foundAs ~= test.name then
+		if foundAs ~= lookup then
+			r.aliasOnly = true
 			table.insert(r.notes, "only found under the alias " .. foundAs)
 		end
 	end

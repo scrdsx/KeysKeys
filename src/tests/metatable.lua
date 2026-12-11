@@ -53,7 +53,66 @@ return def.category("Metatable", function(test)
 		end
 	end)
 
+	-- Default hook tests only touch a userdata KeysKeys makes, never game: hooking game.__namecall and restoring it
+	-- left yielding calls (game:HttpGet) returning the DataModel on Madium until rejoin.
 	test("hookmetamethod", {}, function(t, hookmetamethod)
+		local proxy = newproxy(true)
+		local mt = getmetatable(proxy)
+		mt.__index = function(_, key) return "orig_" .. tostring(key) end
+		mt.__namecall = function(_, ...) return "orig_call", select("#", ...) end
+		mt.__metatable = "KKLocked"
+		t:must(getmetatable(proxy) == "KKLocked", "test object setup failed")
+
+		local getnamecallmethod = t:optional("getnamecallmethod")
+		local checkcaller = t:optional("checkcaller")
+		local seen = {}
+
+		local oldIndex
+		oldIndex = hookmetamethod(proxy, "__index", t:cwrap(function(self, key)
+			if key == "Hooked" then return "KK_INDEX" end
+			return oldIndex(self, key)
+		end))
+		t:must(type(oldIndex) == "function", "__index: returned " .. Util.fmt(oldIndex))
+		t:eq(proxy.Hooked, "KK_INDEX", "__index hook result (metatable is __metatable-locked)")
+		t:eq(proxy.Other, "orig_Other", "__index pass-through to the original")
+		t:eq(oldIndex(proxy, "X"), "orig_X", "calling the returned original directly")
+
+		local oldNamecall
+		oldNamecall = hookmetamethod(proxy, "__namecall", t:cwrap(function(self, ...)
+			seen.method = getnamecallmethod and getnamecallmethod()
+			seen.caller = checkcaller and checkcaller()
+			seen.args = select("#", ...)
+			if seen.method == "Hooked" then return "KK_NAMECALL" end
+			return oldNamecall(self, ...)
+		end))
+		t:must(type(oldNamecall) == "function", "__namecall: returned " .. Util.fmt(oldNamecall))
+		t:eq(proxy:Hooked(), "KK_NAMECALL", "__namecall hook result")
+		if getnamecallmethod then t:eq(seen.method, "Hooked", "getnamecallmethod() inside the hook") end
+		if checkcaller then t:eq(seen.caller, true, "checkcaller() inside the hook, executor call") end
+		local passed, count = proxy:Other(1, nil, 3)
+		t:eq(passed, "orig_call", "__namecall pass-through to the original")
+		t:eq(count, 3, "argument count passed through (with a nil)")
+		t:eq(seen.args, 3, "argument count inside the hook")
+
+		hookmetamethod(proxy, "__index", oldIndex)
+		t:eq(proxy.Hooked, "orig_Hooked", "__index after restoring the original")
+		hookmetamethod(proxy, "__namecall", oldNamecall)
+		t:eq((proxy:Hooked()), "orig_call", "__namecall after restoring the original")
+	end)
+
+	test("getnamecallmethod", {}, function(t, getnamecallmethod)
+		local proxy = newproxy(true)
+		local got = {}
+		getmetatable(proxy).__namecall = function()
+			table.insert(got, getnamecallmethod())
+		end
+		proxy:FirstMethod()
+		proxy:SecondMethod(1, 2)
+		t:eq(got[1], "FirstMethod", "method name")
+		t:eq(got[2], "SecondMethod", "method name, second call")
+	end)
+
+	test("hookmetamethod (game)", {}, function(t, hookmetamethod)
 		local folder = Instance.new("Folder")
 		folder.Name = "KKFolder"
 		local getnamecallmethod = t:optional("getnamecallmethod")
@@ -97,21 +156,5 @@ return def.category("Metatable", function(test)
 		local probe = import("core/probe")
 		local okY, why = probe.yieldingNamecall()
 		t:ok(okY, "after hook + restore, yielding methods are broken: " .. tostring(why))
-	end)
-
-	test("getnamecallmethod", {}, function(t, getnamecallmethod)
-		local hookmetamethod = t:need("hookmetamethod")
-		local folder = Instance.new("Folder")
-		local got
-		local old
-		old = hookmetamethod(game, "__namecall", t:cwrap(function(self, ...)
-			if rawequal(self, folder) then got = getnamecallmethod() end
-			return old(self, ...)
-		end))
-		t:cleanup(function() hookmetamethod(game, "__namecall", old) end)
-		folder:ClearAllChildren()
-		t:eq(got, "ClearAllChildren", "method name")
-		folder:GetChildren()
-		t:eq(got, "GetChildren", "method name, second call")
-	end)
+	end, { lookup = "hookmetamethod", risky = true })
 end)

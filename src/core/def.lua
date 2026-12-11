@@ -7,7 +7,8 @@
 --
 -- options: existsOnly = reason (only checks the function is there), builtin = true (no lookup, fn arg is nil),
 --          kind = expected type of the global (default "function"), network = true (uses NetworkTimeout),
---          timeout = seconds
+--          timeout = seconds, lookup = global to resolve when it differs from the test name,
+--          risky = true (only runs with RiskyHooks = true: can leave the session broken)
 local Def = {}
 
 function Def.category(name, body)
