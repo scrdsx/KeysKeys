@@ -34,12 +34,23 @@ function Output.notify(title, text)
 	end)
 end
 
-function Output.deliver(text, summary, cfg)
+local function saveShim(shimText, info)
+	local writefile = Env.get("writefile")
+	if not shimText or type(writefile) ~= "function" then return nil end
+	local name = string.gsub(string.lower(tostring(info.executor)), "[^%w]+", "_")
+	local path = "KeysKeys/compat_" .. name .. ".lua"
+	if pcall(writefile, path, shimText) then return path end
+	return nil
+end
+
+function Output.deliver(text, summary, cfg, shimText, info)
 	local where = {}
 	local copiedWith = cfg.Copy and Output.copy(text) or nil
 	if copiedWith then table.insert(where, "clipboard") end
 	local path = cfg.SaveFile and Output.save(text) or nil
 	if path then table.insert(where, "workspace/" .. path) end
+	local shimPath = cfg.SaveFile and saveShim(shimText, info) or nil
+	if shimPath then table.insert(where, "workspace/" .. shimPath) end
 
 	if cfg.PrintReport or not copiedWith then
 		for line in string.gmatch(text, "[^\n]*") do

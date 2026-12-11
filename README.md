@@ -36,6 +36,22 @@ The report also lists functions that only exist under an alias (`hookfunction ->
 slowest tests, and an INFO block (crypt algorithms/modes that work, headers your executor's `request` sends).
 It is saved to `workspace/KeysKeys/report_<time>.txt` too, and the last run is in `getgenv().KeysKeysLast`.
 
+## Diagnose pass (for script makers)
+
+After the tests, every BUG / QUIRK / MISSING / alias-only result gets a second, deeper look:
+
+- **Re-runs** each broken test twice more: same failure every time, or flaky (timing, deferred signals)?
+- **Probe matrix** per function, e.g. `newcclosure`: can it yield via task.wait / coroutine.yield / a yielding method,
+  does it keep error objects, is it detectable through `debug.info`; `hookfunction`: L->L, C->L, L->C, detours,
+  upvalue mismatches; `loadstring`: which Luau syntax compiles (if-expr, string interpolation, types, `//`, ...);
+  filesystem path rules (backslashes, `./`, unicode, nested folders, `../`); request redirects / binary / http.
+- **`>` what to do instead**: the workaround to use in a script on this executor.
+- **Compat shim**: patches for what can be fixed in Lua (aliases, pure-Lua base64, a loadstring that returns
+  `nil, err`, firesignal through getconnections, getscripthash from bytecode, gethiddenproperty through setscriptable,
+  an httpget helper through request). Each shim is installed for a moment and its test is re-run:
+  `[verified]` means the test passes with it. The shim is at the end of the clipboard report and saved as
+  `workspace/KeysKeys/compat_<executor>.lua`; paste it at the top of a script.
+
 ## Settings (optional, before the loadstring)
 
 ```lua
@@ -46,6 +62,7 @@ getgenv().KeysKeys = {
 	Categories = nil,     -- { "Closures", "Debug" } runs only those
 	Only = nil,           -- { "hookfunction", "newcclosure" } runs only those tests
 	Copy = true, SaveFile = true, PrintReport = false, FullList = false, Gui = true,
+	Diagnose = true, DiagnoseReruns = 2, DiagnoseTimeout = 10,
 	RiskyHooks = false,   -- also hook game.__namecall/__index (broke game:HttpGet on Madium until rejoin)
 }
 ```
@@ -74,6 +91,10 @@ src/
   core/output.lua     clipboard -> file -> console
   core/ui.lua         progress bar
   core/info.lua       executor / identity / game header
+  diag/engine.lua     diagnose pass: doctors, re-runs, shim verification
+  diag/doctors/*.lua  deeper probes per function
+  diag/polyfills.lua  shim code (Lua expressions)
+  diag/shim.lua       shim prelude, temporary install + re-test, shim file
   tests/*.lua         one file per category
 tools/mock_env.lua    fake executor for the Luau CLI harness check
 build.py              bundles src/ into KeysKeys.lua

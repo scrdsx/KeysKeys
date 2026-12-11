@@ -4,7 +4,7 @@ local Env = import("core/env")
 
 local Config = {}
 
-Config.VERSION = "0.1.3"
+Config.VERSION = "0.2.0"
 
 Config.DEFAULTS = {
 	Network = true,        -- request / WebSocket tests (httpbin.org, postman/websocket.org echo)
@@ -17,6 +17,9 @@ Config.DEFAULTS = {
 	PrintReport = false,   -- also print the whole report to the console
 	FullList = false,      -- add every test with its status to the end of the report
 	Gui = true,            -- progress bar while running
+	Diagnose = true,       -- second pass: deeper probes on everything broken/missing + compat shim
+	DiagnoseReruns = 2,    -- re-run each broken test this many times to spot flaky failures
+	DiagnoseTimeout = 10,  -- seconds per doctor
 	RiskyHooks = false,    -- also hook game.__namecall/__index. On Madium 4.0 this broke game:HttpGet until rejoin
 }
 
@@ -38,6 +41,8 @@ function Config.load()
 	end
 	cfg.Timeout = math.clamp(tonumber(cfg.Timeout) or 5, 0.5, 120)
 	cfg.NetworkTimeout = math.clamp(tonumber(cfg.NetworkTimeout) or 15, 1, 300)
+	cfg.DiagnoseReruns = math.clamp(math.floor(tonumber(cfg.DiagnoseReruns) or 2), 0, 10)
+	cfg.DiagnoseTimeout = math.clamp(tonumber(cfg.DiagnoseTimeout) or 10, 1, 120)
 	cfg.categorySet = asSet(cfg.Categories)
 	cfg.onlySet = asSet(cfg.Only)
 	return cfg

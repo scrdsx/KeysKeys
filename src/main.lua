@@ -6,6 +6,8 @@ local Report = import("core/report")
 local Output = import("core/output")
 local Info = import("core/info")
 local UI = import("core/ui")
+local Engine = import("diag/engine")
+local Shim = import("diag/shim")
 
 local CATEGORY_MODULES = {
 	"tests/environment",
@@ -65,6 +67,7 @@ local ok, err = pcall(function()
 		else
 			r = Runner.runTest(item.cat, item.test, cfg)
 		end
+		r._item = item
 		table.insert(results, r)
 		if r.status == "BUG" or r.status == "TIMEOUT" then
 			bugs += 1
@@ -78,6 +81,20 @@ if not ok then
 end
 local elapsed = Util.now() - started
 
+local diags, shimText = {}, nil
+if ok and cfg.Diagnose then
+	local okD, errD = pcall(function()
+		diags = Engine.run(results, cfg, function(done, total, r)
+			if ui then ui:update(done, "diagnosing " .. (r and r.name or "done"), bugs, total) end
+		end)
+		shimText = Shim.render(Engine.allShims(diags), info)
+	end)
+	if not okD then
+		warn("[KeysKeys] diagnose pass failed: " .. tostring(errD))
+		table.insert(info.extra, "diagnose pass failed: " .. Util.errstr(errD))
+	end
+end
+
 if not ok then table.insert(info.extra, "harness error, report is partial: " .. Util.errstr(err)) end
 for _, r in ipairs(results) do
 	if r.extraInfo then
@@ -85,10 +102,10 @@ for _, r in ipairs(results) do
 	end
 end
 
-local text, summary = Report.build(results, info, elapsed, cfg)
-local dest, headline = Output.deliver(text, summary, cfg)
+local text, summary = Report.build(results, info, elapsed, cfg, diags, shimText)
+local dest, headline = Output.deliver(text, summary, cfg, shimText, info)
 if ui then ui:finish(headline, dest) end
 
 genv.__KeysKeysRunning = nil
-genv.KeysKeysLast = { results = results, report = text, summary = summary }
+genv.KeysKeysLast = { results = results, report = text, summary = summary, diagnosis = diags, shim = shimText }
 return text

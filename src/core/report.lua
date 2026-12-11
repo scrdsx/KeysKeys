@@ -40,7 +40,27 @@ local function issueLines(r, out)
 	end
 end
 
-function Report.build(results, info, elapsed, cfg)
+local function diagnosisSection(diags, add)
+	if not diags or #diags == 0 then return end
+	add()
+	add("== DIAGNOSIS (for script makers) " .. string.rep("=", 27))
+	add("+ works   - broken   > what to do   * compat shim")
+	for _, d in ipairs(diags) do
+		add()
+		add(string.format("[%s] %s  %s", d.r.category, d.r.name, d.r.status))
+		for _, l in ipairs(d.lines) do add("    " .. l) end
+		for _, f in ipairs(d.fixes) do add("    > " .. f) end
+		for _, s in ipairs(d.shims) do
+			local state = s.unusable and ("not usable: " .. tostring(s.note))
+				or s.verified and "verified, test passes with it"
+				or s.verifiedBy and ("checked: " .. s.verifiedBy)
+				or ("NOT verified" .. (s.note and (": " .. s.note) or ""))
+			add(string.format("    * shim %s (%s)", s.path, state))
+		end
+	end
+end
+
+function Report.build(results, info, elapsed, cfg, diags, shimText)
 	local s = Report.summarize(results)
 	local out = {}
 	local function add(line) table.insert(out, line or "") end
@@ -86,6 +106,7 @@ function Report.build(results, info, elapsed, cfg)
 
 	section("BUGS (exists but broken)", { BUG = true, TIMEOUT = true })
 	section("QUIRKS (works, but unusual)", { QUIRK = true })
+	diagnosisSection(diags, add)
 
 	local missing = {}
 	for _, r in ipairs(results) do
@@ -157,6 +178,12 @@ function Report.build(results, info, elapsed, cfg)
 				end
 			end
 		end
+	end
+
+	if shimText then
+		add()
+		add("== COMPAT SHIM (paste at the top of a script) " .. string.rep("=", 14))
+		add(shimText)
 	end
 
 	add()

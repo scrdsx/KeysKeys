@@ -48,6 +48,9 @@ newcclosure = function(f) return function(...) return f(...) end end -- wrong on
 isreadonly = table.isfrozen
 getcallingscript = function() while true do task.wait() end end -- hangs on purpose: TIMEOUT path
 getreg = function() return {} end -- found through the alias
+crypt = { base64encode = function() return "wrong" end } -- broken on purpose: override shim path
+-- crypt.base64decode left out on purpose: missing-shim path
+consoleprint = function() end -- alias-only path (rconsoleprint)
 local clipboard
 setclipboard = function(text) clipboard = text end
 

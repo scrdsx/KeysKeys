@@ -68,12 +68,13 @@ function UI.new(total)
 	return self
 end
 
-function UI:update(done, current, bugs)
+function UI:update(done, current, bugs, total)
 	if not self.label then return end
+	total = total or self.total
 	pcall(function()
-		self.label.Text = string.format("KeysKeys  %d/%d  %s%s", done, self.total, current,
+		self.label.Text = string.format("KeysKeys  %d/%d  %s%s", done, total, current,
 			bugs > 0 and string.format("  [%d bugs]", bugs) or "")
-		self.fill.Size = UDim2.fromScale(self.total > 0 and done / self.total or 1, 1)
+		self.fill.Size = UDim2.fromScale(total > 0 and done / total or 1, 1)
 	end)
 end
 
